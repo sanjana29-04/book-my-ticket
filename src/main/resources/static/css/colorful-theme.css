@@ -1,0 +1,115 @@
+/* BookMyTicket Vibrant Colourful Theme */
+:root {
+	--bg-colorful: linear-gradient(135deg, #fff1f5 0%, #eef6ff 48%, #fef9c3 100%);
+	--card-bg: #ffffff;
+	--border-soft: #e2e8f0;
+	--text-dark: #1e293b;
+	--text-muted: #64748b;
+	--pink: #ec4899;
+	--coral: #ff477e;
+	--violet: #7c3aed;
+	--cyan: #06b6d4;
+	--amber: #f59e0b;
+	--emerald: #10b981;
+}
+
+body {
+	background: var(--bg-colorful) !important;
+	color: var(--text-dark) !important;
+}
+
+.navbar {
+	background: rgba(255, 255, 255, 0.92) !important;
+	backdrop-filter: blur(14px);
+	border-bottom: 2px solid #fbcfe8 !important;
+	box-shadow: 0 8px 28px rgba(124, 58, 237, 0.08);
+}
+
+.navbar-brand {
+	background: linear-gradient(135deg, #ff3366, #7c3aed, #06b6d4) !important;
+	-webkit-background-clip: text !important;
+	-webkit-text-fill-color: transparent !important;
+}
+
+.nav-link {
+	color: #475569 !important;
+	font-weight: 600;
+}
+
+.nav-link:hover {
+	color: #ec4899 !important;
+}
+
+.card, .panel-card, .ticket-card, .theater-card, .stat-card, .review-card, .share-row,
+.login-box, .register-box, .reset-box, .otp-box, .form-box, .form-card, .table-wrapper, .empty-state {
+	background: #ffffff !important;
+	color: #1e293b !important;
+	border: 1.5px solid #e2e8f0 !important;
+	box-shadow: 0 14px 36px rgba(124, 58, 237, 0.08) !important;
+}
+
+.table {
+	color: #1e293b !important;
+	--bs-table-bg: #ffffff;
+	--bs-table-color: #1e293b;
+	--bs-table-hover-bg: #fdf2f8;
+}
+
+.table thead th {
+	background: linear-gradient(135deg, #7c3aed, #ec4899) !important;
+	color: #ffffff !important;
+	border: none !important;
+}
+
+.table tbody td {
+	color: #1e293b !important;
+	border-color: #f1f5f9 !important;
+}
+
+.form-control, .form-select, .form-file {
+	background: #f8fafc !important;
+	color: #0f172a !important;
+	border: 1.5px solid #cbd5e1 !important;
+}
+
+.form-control:focus, .form-select:focus {
+	background: #ffffff !important;
+	color: #0f172a !important;
+	border-color: #ec4899 !important;
+	box-shadow: 0 0 0 3px rgba(236, 72, 153, 0.18) !important;
+}
+
+.text-muted, .info-label, .meta-label, .form-label {
+	color: #64748b !important;
+}
+
+.text-light, .info-value, .meta-value, label, h1, h2, h3, h4, h5 {
+	color: #1e293b;
+}
+
+.btn-primary, .btn-submit, .add-btn, .btn-create {
+	background: linear-gradient(135deg, #ff3366, #7c3aed) !important;
+	border: none !important;
+	color: #ffffff !important;
+	box-shadow: 0 8px 22px rgba(236, 72, 153, 0.3) !important;
+}
+
+.btn-outline-light {
+	border: 2px solid #7c3aed !important;
+	color: #7c3aed !important;
+}
+
+.btn-outline-light:hover {
+	background: #7c3aed !important;
+	color: #ffffff !important;
+}
+
+.btn-back, .btn-cancel, .btn-secondary {
+	background: #f1f5f9 !important;
+	color: #334155 !important;
+	border: 1.5px solid #cbd5e1 !important;
+}
+
+.movie-name, .theater-name, .screen-name, .user-name {
+	color: #1e293b !important;
+}

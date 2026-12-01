@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Zero-Penalty Seat Swap | BookMyTicket</title>
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+	<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;900&display=swap" rel="stylesheet">
+	<link rel="stylesheet" href="/css/colorful-theme.css">
+	<style>
+		body {
+			font-family: 'Poppins', sans-serif;
+			min-height: 100vh;
+			padding: 30px 15px 90px;
+		}
+
+		.panel-card {
+			border-radius: 20px;
+			padding: 22px;
+			margin-bottom: 20px;
+		}
+
+		.screen {
+			background: linear-gradient(135deg, #ff3366, #7c3aed, #06b6d4);
+			color: #fff;
+			text-align: center;
+			padding: 10px;
+			border-radius: 12px;
+			font-weight: 800;
+			letter-spacing: 2px;
+			margin-bottom: 26px;
+		}
+
+		.row-wrapper {
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			margin-bottom: 10px;
+		}
+
+		.row-name {
+			width: 42px;
+			font-weight: 700;
+			color: #475569;
+		}
+
+		.seat {
+			width: 34px;
+			height: 34px;
+			margin: 3px;
+			border-radius: 8px;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			font-size: .74rem;
+			font-weight: 700;
+			cursor: pointer;
+			user-select: none;
+		}
+
+		.STANDARD {
+			background: #dbeafe;
+			border: 2px solid #3b82f6;
+			color: #1d4ed8;
+		}
+
+		.PREMIUM {
+			background: #fef3c7;
+			border: 2px solid #f59e0b;
+			color: #b45309;
+		}
+
+		.VIP {
+			background: #fce7f3;
+			border: 2px solid #ec4899;
+			color: #be185d;
+		}
+
+		.booked {
+			background: #cbd5e1 !important;
+			border: none !important;
+			cursor: not-allowed;
+			color: #64748b !important;
+		}
+
+		.current-own {
+			background: #2563eb !important;
+			border: 2px solid #93c5fd !important;
+			color: #fff !important;
+		}
+
+		.selected {
+			background: #10b981 !important;
+			border: none !important;
+			color: #fff !important;
+			transform: scale(1.06);
+		}
+	</style>
+</head>
+
+<body>
+	<div class="container" style="max-width:1050px;">
+		<div th:if="${fail}" class="alert alert-danger" th:text="${fail}"></div>
+		<div class="panel-card">
+			<a href="/bookings" class="fw-bold text-decoration-none small" style="color:#7c3aed;">← Back to My
+				Bookings</a>
+			<h3 class="fw-bold mt-2 mb-1">🪑 Zero-Penalty Seat Swap &amp; Upgrade</h3>
+			<p class="text-muted small mb-0">
+				Pick <strong style="color:#7c3aed;" th:text="${ticket.ticketCount}"></strong> new seat(s) for
+				<strong th:text="${ticket.movieName}"></strong> (<span
+					th:text="${ticket.showDate} + ' ' + ${ticket.showTiming}"></span>).
+				Current seats are shown in <span class="badge bg-primary">Blue</span>. Downgrade differences refund
+				directly to your Wallet!
+			</p>
+		</div>
+
+		<div class="panel-card">
+			<div class="screen">🎬 SCREEN THIS SIDE 🎬</div>
+			<form th:action="'/swap-seats/' + ${ticket.id}" method="post" onsubmit="return submitSwap()">
+				<input type="hidden" name="seatIds" id="swapSeatIds">
+				<div th:each="rowEntry : ${seatsByRow}">
+					<div class="row-wrapper">
+						<div class="row-name" th:text="${rowEntry.key}"></div>
+						<div class="d-flex flex-wrap justify-content-center">
+							<div th:each="showSeat : ${rowEntry.value}" class="seat"
+								th:with="isOwn=${currentSeats.contains(showSeat.seat.seatNumber)}, blocked=${showSeat.booked && !isOwn}"
+								th:classappend="${showSeat.seat.category} + (${isOwn} ? ' current-own' : (${blocked} ? ' booked' : ''))"
+								th:text="${showSeat.seat.seatColumn}" th:data-id="${showSeat.id}"
+								th:data-number="${showSeat.seat.seatNumber}" th:data-blocked="${blocked}"
+								onclick="toggleSwapSeat(this)"></div>
+						</div>
+					</div>
+				</div>
+				<div class="d-flex justify-content-between align-items-center mt-4 flex-wrap gap-2">
+					<div class="small text-muted">
+						Selected replacement seats (<span id="pickCount">0</span>/<span
+							th:text="${ticket.ticketCount}"></span>):
+						<strong id="pickList" class="text-success">None</strong>
+					</div>
+					<button type="submit" class="btn btn-warning text-dark fw-bold px-4">Confirm Seat Swap</button>
+				</div>
+			</form>
+		</div>
+	</div>
+	<script th:inline="javascript">
+		const requiredCount = /*[[${ticket.ticketCount}]]*/ 1;
+		function toggleSwapSeat(el) {
+			if (el.dataset.blocked === 'true') return;
+			if (!el.classList.contains('selected') && document.querySelectorAll('.seat.selected').length >= requiredCount) {
+				alert(`Please select exactly ${requiredCount} seat(s). Deselect one first.`); return;
+			}
+			el.classList.toggle('selected');
+			const sel = Array.from(document.querySelectorAll('.seat.selected'));
+			document.getElementById('pickCount').textContent = sel.length;
+			document.getElementById('pickList').textContent = sel.length ? sel.map(s => s.dataset.number).join(', ') : 'None';
+		}
+		function submitSwap() {
+			const sel = Array.from(document.querySelectorAll('.seat.selected'));
+			if (sel.length !== requiredCount) { alert(`Please select exactly ${requiredCount} seat(s) to swap.`); return false; }
+			document.getElementById('swapSeatIds').value = sel.map(s => s.dataset.id).join(',');
+			return true;
+		}
+	</script>
+</body>
+
+</html>

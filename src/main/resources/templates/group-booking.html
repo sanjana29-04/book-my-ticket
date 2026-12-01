@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Group Watch &amp; Split-Pay | BookMyTicket</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/colorful-theme.css">
+<style>
+body { font-family: 'Poppins', sans-serif; min-height: 100vh; padding: 30px 15px; }
+.panel-card { border-radius: 20px; padding: 24px; margin-bottom: 20px; }
+.share-row { background: #f8fafc !important; border-radius: 14px; padding: 14px 18px; margin-bottom: 12px; }
+</style>
+</head>
+<body>
+<div class="container" style="max-width:920px;">
+	<div th:if="${pass}" class="alert alert-success" th:text="${pass}"></div>
+	<div th:if="${fail}" class="alert alert-danger" th:text="${fail}"></div>
+
+	<div class="panel-card">
+		<div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+			<div>
+				<a href="/main" class="fw-bold text-decoration-none small" style="color:#7c3aed;">← Home</a>
+				<h2 class="fw-bold mt-1 mb-0">👥 Group Watch &amp; Split-Pay Room</h2>
+				<div class="text-muted small" th:text="${groupSession.movieName} + ' • ' + ${groupSession.theaterName} + ' (' + ${groupSession.showDate} + ' ' + ${groupSession.showTiming} + ')'"></div>
+			</div>
+			<div class="text-end">
+				<span class="badge bg-primary fs-6" th:text="'Code: ' + ${groupSession.inviteCode}">GRP-1234</span>
+				<div class="small text-muted mt-1" th:text="'Status: ' + ${groupSession.status}">OPEN</div>
+			</div>
+		</div>
+
+		<div class="input-group mt-3">
+			<span class="input-group-text">Share Link</span>
+			<input type="text" id="shareLink" class="form-control fw-semibold" readonly th:value="'/group/' + ${groupSession.inviteCode}">
+			<button class="btn btn-outline-primary" type="button" onclick="copyShareLink()">Copy Link</button>
+		</div>
+	</div>
+
+	<div class="panel-card">
+		<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+			<h5 class="fw-bold mb-0">🪑 Seat Shares &amp; Per-Person Split</h5>
+			<div class="small">
+				Total: <strong class="text-success" th:text="'₹' + ${#numbers.formatDecimal(groupSession.totalAmount,1,0)}"></strong> •
+				Paid: <strong style="color:#7c3aed;" th:text="${paidCount} + '/' + ${#lists.size(groupSession.shares)}"></strong>
+			</div>
+		</div>
+
+		<div th:each="share : ${groupSession.shares}" class="share-row">
+			<div class="row align-items-center g-2">
+				<div class="col-md-4">
+					<span class="badge bg-primary me-2" th:text="${share.seatNumber}">C5</span>
+					<span class="badge bg-secondary me-2" th:text="${share.category}">PREMIUM</span>
+					<strong class="text-success" th:text="'₹' + ${#numbers.formatDecimal(share.price,1,0)}">₹260</strong>
+				</div>
+				<div class="col-md-4">
+					<span class="small text-muted">Claimed by:</span>
+					<strong th:text="${share.claimedByName != null ? share.claimedByName : 'Unclaimed'}">Friend</strong>
+					<span th:if="${share.paid}" class="badge bg-success ms-2">✓ Paid</span>
+				</div>
+				<div class="col-md-4 text-md-end" th:if="${groupSession.status == 'OPEN'}">
+					<form th:action="'/group/' + ${groupSession.inviteCode} + '/claim'" method="post" class="d-inline-flex gap-1 mb-1">
+						<input type="hidden" name="shareId" th:value="${share.id}">
+						<input type="text" name="claimerName" class="form-control form-control-sm" style="width:120px;" placeholder="Friend name" required>
+						<button type="submit" class="btn btn-sm btn-outline-primary">Claim</button>
+					</form>
+					<form th:if="${!share.paid}" th:action="'/group/' + ${groupSession.inviteCode} + '/pay-share'" method="post" class="d-inline">
+						<input type="hidden" name="shareId" th:value="${share.id}">
+						<button type="submit" class="btn btn-sm btn-success">Pay Share</button>
+					</form>
+				</div>
+			</div>
+		</div>
+
+		<div class="text-end mt-4" th:if="${groupSession.status == 'OPEN'}">
+			<form th:action="'/group/' + ${groupSession.inviteCode} + '/finalize'" method="post">
+				<button type="submit" class="btn btn-primary fw-bold px-4 py-2">🎟️ Confirm &amp; Issue Final Group Ticket</button>
+			</form>
+		</div>
+		<div class="text-end mt-3" th:if="${groupSession.status == 'COMPLETED' and groupSession.completedTicketId != null}">
+			<a th:href="'/ticket/' + ${groupSession.completedTicketId}" class="btn btn-success fw-bold">🎫 View Confirmed Group Pass</a>
+		</div>
+	</div>
+</div>
+<script>
+function copyShareLink() {
+	const input = document.getElementById('shareLink');
+	const fullUrl = window.location.origin + input.getAttribute('value');
+	navigator.clipboard?.writeText(fullUrl);
+	input.value = fullUrl;
+	alert('Group Watch link copied: ' + fullUrl);
+}
+</script>
+</body>
+</html>

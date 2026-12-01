@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BookMyTicket — Vibrant Cinema Experience</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+	--text-main: #1e293b;
+	--text-muted: #64748b;
+	--pink: #ff3366;
+	--violet: #7c3aed;
+	--cyan: #06b6d4;
+	--amber: #f59e0b;
+	--emerald: #10b981;
+}
+body {
+	font-family: "Poppins", sans-serif;
+	background: linear-gradient(135deg, #fff1f5 0%, #eef6ff 48%, #fefce8 100%);
+	color: var(--text-main);
+	min-height: 100vh;
+}
+.navbar {
+	background: rgba(255, 255, 255, 0.92) !important;
+	backdrop-filter: blur(14px);
+	border-bottom: 2px solid #fbcfe8;
+	padding: .85rem 2rem;
+	box-shadow: 0 8px 28px rgba(124, 58, 237, 0.08);
+}
+.navbar-brand {
+	font-weight: 900;
+	font-size: 1.55rem;
+	background: linear-gradient(135deg, var(--pink), var(--violet), var(--cyan));
+	-webkit-background-clip: text;
+	-webkit-text-fill-color: transparent;
+}
+.hero {
+	margin: 24px auto 10px;
+	max-width: 1290px;
+	border-radius: 28px;
+	padding: 52px 24px;
+	text-align: center;
+	background: linear-gradient(135deg, #ff3366 0%, #8b5cf6 52%, #06b6d4 100%);
+	color: #ffffff;
+	box-shadow: 0 22px 50px rgba(139, 92, 246, 0.28);
+}
+.hero h1 {
+	font-size: 2.9rem;
+	font-weight: 900;
+	color: #ffffff;
+	text-shadow: 0 4px 18px rgba(0, 0, 0, 0.15);
+}
+.hero p {
+	color: rgba(255, 255, 255, 0.92);
+	font-size: 1.08rem;
+	font-weight: 500;
+}
+.feature-pills {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 10px;
+	margin-top: 20px;
+}
+.feature-pill {
+	background: rgba(255, 255, 255, 0.22);
+	border: 1px solid rgba(255, 255, 255, 0.45);
+	color: #ffffff;
+	padding: 7px 15px;
+	border-radius: 999px;
+	font-size: .82rem;
+	font-weight: 600;
+	backdrop-filter: blur(8px);
+}
+.filter-bar {
+	background: #ffffff;
+	border: 2px solid #e0e7ff;
+	border-radius: 20px;
+	padding: 18px;
+	margin-bottom: 32px;
+	box-shadow: 0 14px 35px rgba(99, 102, 241, 0.08);
+}
+.filter-bar .form-control, .filter-bar .form-select {
+	background: #f8fafc;
+	border: 1.5px solid #cbd5e1;
+	color: #0f172a;
+	border-radius: 12px;
+}
+.movie-card {
+	background: #ffffff;
+	border: 2px solid #f1f5f9;
+	border-radius: 20px;
+	overflow: hidden;
+	box-shadow: 0 14px 34px rgba(15, 23, 42, 0.08);
+	transition: .35s ease;
+	height: 100%;
+	display: flex;
+	flex-direction: column;
+}
+.movie-card:hover {
+	transform: translateY(-8px);
+	border-color: var(--pink);
+	box-shadow: 0 22px 45px rgba(255, 51, 102, 0.18);
+}
+.poster-wrap { position: relative; }
+.movie-card img { height: 265px; width: 100%; object-fit: cover; }
+.rating-badge {
+	position: absolute; top: 12px; right: 12px;
+	background: linear-gradient(135deg, #f59e0b, #f97316);
+	color: #ffffff; padding: 4px 11px; border-radius: 999px;
+	font-size: .78rem; font-weight: 700;
+	box-shadow: 0 4px 12px rgba(245, 158, 11, 0.4);
+}
+.price-badge {
+	position: absolute; bottom: 12px; left: 12px;
+	background: linear-gradient(135deg, #10b981, #059669);
+	color: #ffffff; padding: 4px 11px; border-radius: 10px;
+	font-size: .78rem; font-weight: 700;
+	box-shadow: 0 4px 12px rgba(16, 185, 129, 0.4);
+}
+.genre-chip {
+	display: inline-block;
+	background: linear-gradient(135deg, #ede9fe, #fce7f3);
+	color: #7c3aed;
+	padding: 3px 10px;
+	border-radius: 999px;
+	font-size: .74rem;
+	font-weight: 700;
+}
+.movie-card .card-body { padding: 18px; display: flex; flex-direction: column; flex: 1; }
+.movie-card .btn-book {
+	margin-top: auto;
+	border-radius: 12px;
+	background: linear-gradient(135deg, var(--pink), var(--violet));
+	border: none;
+	font-weight: 700;
+	color: #ffffff;
+	box-shadow: 0 8px 20px rgba(255, 51, 102, 0.28);
+}
+.wallet-pill {
+	background: linear-gradient(135deg, #d1fae5, #a7f3d0);
+	border: 1.5px solid #10b981;
+	color: #065f46;
+	padding: 6px 13px;
+	border-radius: 999px;
+	font-size: .82rem;
+	font-weight: 700;
+}
+.btn-primary { background: linear-gradient(135deg, var(--pink), var(--violet)); border: none; }
+.btn-outline-primary { border: 2px solid var(--violet); color: var(--violet); font-weight: 600; }
+.btn-outline-primary:hover { background: var(--violet); color: #fff; }
+.toastify-container { position: fixed; top: 20px; right: 20px; z-index: 9999; }
+.toastify { min-width: 280px; padding: 14px 18px; border-radius: 12px; color: #fff; font-weight: 600; box-shadow: 0 16px 35px rgba(0, 0, 0, .18); }
+.toastify.success { background: linear-gradient(135deg, #10b981, #059669); }
+.toastify.error { background: linear-gradient(135deg, #ff3366, #ef4444); }
+footer { border-top: 2px solid #fbcfe8; text-align: center; padding: 25px; color: var(--text-muted); margin-top: 60px; background: rgba(255,255,255,0.65); }
+@media (max-width:768px) { .hero h1 { font-size: 2rem; } }
+</style>
+</head>
+<body>
+
+	<nav class="navbar navbar-expand-lg navbar-light">
+		<a class="navbar-brand" href="/">🎬 BookMyTicket</a>
+		<button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu">
+			<span class="navbar-toggler-icon"></span>
+		</button>
+		<div id="navMenu" class="collapse navbar-collapse justify-content-end">
+			<div th:if="${session.user == null}" class="d-flex gap-2">
+				<a href="/login" class="btn btn-outline-primary">Login</a>
+				<a href="/register" class="btn btn-primary">Register</a>
+			</div>
+
+			<div th:if="${session.user != null}" class="d-flex align-items-center flex-wrap gap-2">
+				<span class="me-2 fw-bold text-dark" th:text="'Hello, ' + ${session.user.name}"></span>
+				<span th:if="${session.user.role=='USER'}" class="wallet-pill"
+					th:text="'💰 Wallet: ₹' + ${#numbers.formatDecimal(sessionWalletBalance, 1, 0)}"></span>
+				<a th:if="${session.user.role=='USER'}" href="/notifications" class="btn btn-info text-white btn-sm fw-semibold">
+					🔔 Alerts
+					<span th:if="${unreadNotificationsCount > 0}" class="badge rounded-pill bg-danger ms-1" th:text="${unreadNotificationsCount}">0</span>
+				</a>
+				<a th:if="${session.user.role=='USER'}" href="/bookings" class="btn btn-outline-primary btn-sm">My Bookings</a>
+				<a th:if="${session.user.role=='ADMIN'}" href="/admin-dashboard" class="btn btn-warning text-dark btn-sm fw-bold">Admin Dashboard</a>
+				<a th:if="${session.user.role=='ADMIN'}" href="/manage-movies" class="btn btn-outline-primary btn-sm">Movies</a>
+				<a th:if="${session.user.role=='ADMIN'}" href="/manage-theaters" class="btn btn-outline-primary btn-sm">Theaters</a>
+				<a th:if="${session.user.role=='ADMIN'}" href="/manage-users" class="btn btn-outline-primary btn-sm">Users</a>
+				<a href="/logout" class="btn btn-primary btn-sm">Logout</a>
+			</div>
+		</div>
+	</nav>
+
+	<div class="toastify-container">
+		<div th:if="${pass}" class="toastify success mb-2"><span th:text="${pass}"></span></div>
+		<div th:if="${fail}" class="toastify error"><span th:text="${fail}"></span></div>
+	</div>
+
+	<div class="px-3">
+		<section class="hero">
+			<h1>🍿 Book Smarter. Watch Together.</h1>
+			<p>Smart Seat Finder • Group Split-Pay • Zero-Penalty Seat Swap • Seat-Drop Alerts</p>
+			<div class="feature-pills">
+				<span class="feature-pill">🎯 Smart Best-Seat Finder</span>
+				<span class="feature-pill">👥 Group Watch &amp; Split-Pay</span>
+				<span class="feature-pill">🪑 Free Seat Swap &amp; Reschedule</span>
+				<span class="feature-pill">🔔 Seat-Drop Watchdog</span>
+				<span class="feature-pill">📊 Live Crowd Vibe Meter</span>
+			</div>
+		</section>
+	</div>
+
+	<section class="container py-4" id="movies">
+		<div class="filter-bar" th:if="${!movies.isEmpty()}">
+			<div class="row g-3 align-items-center">
+				<div class="col-md-5">
+					<input type="text" id="searchInput" class="form-control"
+						placeholder="🔍 Search movie title or cast..." oninput="filterMovies()">
+				</div>
+				<div class="col-md-3">
+					<select id="genreFilter" class="form-select" onchange="filterMovies()">
+						<option value="">All Genres</option>
+						<option th:each="g : ${allGenres}" th:value="${g}" th:text="${g}"></option>
+					</select>
+				</div>
+				<div class="col-md-3">
+					<select id="langFilter" class="form-select" onchange="filterMovies()">
+						<option value="">All Languages</option>
+						<option th:each="l : ${allLanguages}" th:value="${l}" th:text="${l}"></option>
+					</select>
+				</div>
+				<div class="col-md-1 text-end">
+					<button type="button" class="btn btn-outline-secondary w-100" onclick="resetFilters()">Reset</button>
+				</div>
+			</div>
+		</div>
+
+		<div class="d-flex justify-content-between align-items-center mb-3" th:if="${!movies.isEmpty()}">
+			<h3 class="fw-bold mb-0">🎥 Now Showing (<span th:text="${#sets.size(movies)}"></span> Movies)</h3>
+		</div>
+
+		<div class="row g-4" th:if="${!movies.isEmpty()}" id="movieGrid">
+			<div class="col-lg-3 col-md-4 col-sm-6 movie-item"
+				th:each="movie : ${movies}"
+				th:data-name="${movie.name.toLowerCase()}"
+				th:data-cast="${movie.cast != null ? movie.cast.toLowerCase() : ''}"
+				th:data-genre="${movie.genre.toLowerCase()}"
+				th:data-lang="${movie.languages.toLowerCase()}">
+				<div class="movie-card">
+					<div class="poster-wrap">
+						<img th:src="${movie.imageLink}" th:alt="${movie.name}">
+						<span class="rating-badge"
+							th:text="${ratingByMovie[movie.id] > 0 ? '★ ' + ratingByMovie[movie.id] + ' (' + reviewCountByMovie[movie.id] + ')' : '★ Fresh'}"></span>
+						<span class="price-badge"
+							th:text="'From ₹' + ${#numbers.formatDecimal(minPriceByMovie[movie.id], 1, 0)}"></span>
+					</div>
+					<div class="card-body">
+						<h5 class="fw-bold mb-1 text-dark" th:text="${movie.name}">Movie</h5>
+						<div class="mb-2">
+							<span class="genre-chip" th:text="${movie.genre}"></span>
+							<span class="badge bg-info text-dark ms-1" th:text="${#temporals.year(movie.releaseDate)}">2025</span>
+						</div>
+						<div class="text-muted small mb-1">⏱ <span th:text="${movie.duration}"></span> hrs</div>
+						<div class="small fw-semibold mb-3" style="color:#0284c7;" th:text="${movie.languages}">English</div>
+						<div class="d-flex gap-2 mt-auto">
+							<button type="button" class="btn btn-outline-danger btn-sm fw-bold px-3"
+								th:data-title="${movie.name}"
+								th:data-trailer="${movie.trailerLink}"
+								onclick="openHomeTrailer(this)">▶ Trailer</button>
+							<a th:href="'/book/movie/' + ${movie.id}" class="btn btn-book flex-grow-1 py-2">
+								Book (<span th:text="${showCountByMovie[movie.id]}"></span>)
+							</a>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+	</section>
+
+	<!-- Quick Trailer Modal -->
+	<div class="modal fade" id="homeTrailerModal" tabindex="-1">
+		<div class="modal-dialog modal-lg modal-dialog-centered">
+			<div class="modal-content">
+				<div class="modal-header">
+					<h5 class="modal-title fw-bold" id="homeTrailerTitle">Official Trailer</h5>
+					<button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+				</div>
+				<div class="modal-body p-0 bg-dark">
+					<div class="ratio ratio-16x9">
+						<iframe id="homeTrailerIframe"
+							allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+							referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+					</div>
+				</div>
+				<div class="modal-footer justify-content-between">
+					<span class="small text-muted">If playback is restricted on localhost, open directly on YouTube:</span>
+					<a id="homeTrailerYoutubeLink" href="#" target="_blank" rel="noopener" class="btn btn-danger btn-sm fw-bold">↗ Open on YouTube</a>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<footer>
+		<p class="mb-0">© 2026 BookMyTicket — Bright, Fast &amp; Smarter Cinema Booking</p>
+	</footer>
+
+	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+	<script>
+	function extractYtId(url) {
+		if (!url) return null;
+		const m = url.match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+		return m ? m[1] : null;
+	}
+	function openHomeTrailer(btn) {
+		const title = btn.dataset.title || 'Movie';
+		const url = btn.dataset.trailer || '';
+		const ytId = extractYtId(url);
+		document.getElementById('homeTrailerTitle').textContent = title + ' — Official Trailer';
+		const ytLink = document.getElementById('homeTrailerYoutubeLink');
+		ytLink.href = url || ('https://www.youtube.com/results?search_query=' + encodeURIComponent(title + ' official trailer'));
+		const iframe = document.getElementById('homeTrailerIframe');
+		iframe.src = ytId ? ('https://www.youtube.com/embed/' + ytId + '?autoplay=1') : '';
+		new bootstrap.Modal(document.getElementById('homeTrailerModal')).show();
+	}
+	document.getElementById('homeTrailerModal')?.addEventListener('hidden.bs.modal', () => {
+		document.getElementById('homeTrailerIframe').src = '';
+	});
+	function filterMovies() {
+		const q = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
+		const g = (document.getElementById('genreFilter')?.value || '').trim().toLowerCase();
+		const l = (document.getElementById('langFilter')?.value || '').trim().toLowerCase();
+		document.querySelectorAll('.movie-item').forEach(item => {
+			const matchText = !q || item.dataset.name.includes(q) || item.dataset.cast.includes(q);
+			const matchGenre = !g || item.dataset.genre.includes(g);
+			const matchLang = !l || item.dataset.lang.includes(l);
+			item.style.display = (matchText && matchGenre && matchLang) ? '' : 'none';
+		});
+	}
+	function resetFilters() {
+		document.getElementById('searchInput').value = '';
+		document.getElementById('genreFilter').value = '';
+		document.getElementById('langFilter').value = '';
+		filterMovies();
+	}
+	setTimeout(() => document.querySelectorAll('.toastify').forEach(t => t.remove()), 4000);
+	</script>
+</body>
+</html>

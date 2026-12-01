@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Select Seats | BookMyTicket</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+<style>
+body {
+	font-family: 'Poppins', sans-serif;
+	background: linear-gradient(135deg, #fff1f5 0%, #eef6ff 48%, #fefce8 100%);
+	min-height: 100vh;
+	color: #1e293b;
+	padding: 25px 10px 110px;
+}
+.container { max-width: 1120px; }
+.panel-card {
+	background: #ffffff;
+	border: 2px solid #e2e8f0;
+	border-radius: 20px;
+	padding: 22px;
+	margin-bottom: 22px;
+	box-shadow: 0 12px 30px rgba(99, 102, 241, 0.08);
+}
+.screen {
+	background: linear-gradient(135deg, #ff3366, #7c3aed, #06b6d4);
+	color: #ffffff;
+	text-align: center;
+	padding: 12px;
+	border-radius: 14px;
+	font-weight: 900;
+	letter-spacing: 3px;
+	margin-bottom: 30px;
+	box-shadow: 0 10px 26px rgba(124, 58, 237, .28);
+}
+.row-wrapper { display: flex; align-items: center; justify-content: center; margin-bottom: 12px; }
+.row-name { width: 45px; font-weight: 800; color: #475569; }
+.seat {
+	width: 36px; height: 36px; margin: 4px; border-radius: 9px;
+	display: flex; align-items: center; justify-content: center;
+	font-size: .75rem; font-weight: 700; cursor: pointer; user-select: none; transition: .2s ease;
+}
+.STANDARD { background: #dbeafe; border: 2px solid #3b82f6; color: #1d4ed8; }
+.PREMIUM { background: #fef3c7; border: 2px solid #f59e0b; color: #b45309; }
+.VIP { background: #fce7f3; border: 2px solid #ec4899; color: #be185d; }
+.booked { background: #cbd5e1 !important; border: none !important; cursor: not-allowed; color: #64748b !important; }
+.locked-other { background: #fed7aa !important; border: 2px solid #ea580c !important; cursor: not-allowed; color: #9a3412 !important; }
+.selected {
+	background: linear-gradient(135deg, #10b981, #059669) !important;
+	border: none !important;
+	color: #ffffff !important;
+	box-shadow: 0 0 0 3px rgba(16, 185, 129, .35);
+	transform: scale(1.07);
+}
+.recommended-ring { box-shadow: 0 0 0 3px #7c3aed, 0 0 14px rgba(124, 58, 237, .6); }
+.seat:not(.booked):not(.locked-other):hover { transform: translateY(-2px); }
+.legend { display: flex; flex-wrap: wrap; gap: 16px; justify-content: center; margin-top: 25px; font-weight: 600; color: #475569; font-size: .85rem; }
+.legend span { display: flex; align-items: center; gap: 7px; }
+.legend-box { width: 16px; height: 16px; border-radius: 4px; }
+.sticky-bar {
+	position: fixed; bottom: 0; left: 0; right: 0;
+	background: rgba(255, 255, 255, .96);
+	backdrop-filter: blur(12px);
+	border-top: 2px solid #e0e7ff;
+	padding: 14px 20px;
+	z-index: 1000;
+	box-shadow: 0 -8px 25px rgba(15, 23, 42, 0.08);
+}
+@media (max-width:768px) {
+	.row-name { width: 32px; }
+	.seat { width: 30px; height: 30px; font-size: .68rem; margin: 2px; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+	<div th:if="${pass}" class="alert alert-success" th:text="${pass}"></div>
+	<div th:if="${fail}" class="alert alert-danger" th:text="${fail}"></div>
+
+	<div class="panel-card d-flex justify-content-between align-items-center flex-wrap gap-3" th:if="${show != null}">
+		<div>
+			<a th:href="'/selectShows?movieId=' + ${show.movie.id} + '&date=' + ${show.showDate}" class="fw-bold text-decoration-none small" style="color:#7c3aed;">← Back to Shows</a>
+			<h3 class="fw-bold mb-1 mt-1" th:text="${show.movie.name}">Movie</h3>
+			<div class="text-muted small">
+				<span th:text="${show.screen.theater.name}"></span> •
+				<span th:text="${show.screen.name}"></span> •
+				<span th:text="${show.showDate} + ' at ' + ${show.startTime}"></span>
+			</div>
+		</div>
+		<div class="text-end" th:if="${showSummary != null}">
+			<span class="badge bg-primary fs-6" th:text="${showSummary.vibeLabel} + ' (' + ${showSummary.occupancyPercent} + '% Full)'"></span>
+			<div class="small text-muted mt-1">
+				STD ₹<span th:text="${#numbers.formatDecimal(standardPrice,1,0)}"></span> •
+				PRM ₹<span th:text="${#numbers.formatDecimal(premiumPrice,1,0)}"></span> •
+				VIP ₹<span th:text="${#numbers.formatDecimal(vipPrice,1,0)}"></span>
+			</div>
+		</div>
+	</div>
+
+	<div class="panel-card" style="border-color:#c4b5fd;">
+		<div class="mb-3">
+			<h5 class="fw-bold mb-0">🎯 Smart Seat Finder <span class="badge bg-primary ms-1">Beyond BookMyShow</span></h5>
+			<div class="small text-muted">Viewing geometry &amp; anti-gap scorer picks your best seats in 1 click.</div>
+		</div>
+		<div class="row g-2 align-items-end">
+			<div class="col-md-3 col-6">
+				<label class="form-label small text-muted">Party Size</label>
+				<select id="finderPartySize" class="form-select">
+					<option value="1">1 Seat</option>
+					<option value="2" selected>2 Seats</option>
+					<option value="3">3 Seats</option>
+					<option value="4">4 Seats</option>
+					<option value="5">5 Seats</option>
+					<option value="6">6 Seats</option>
+				</select>
+			</div>
+			<div class="col-md-4 col-6">
+				<label class="form-label small text-muted">Preference</label>
+				<select id="finderPreference" class="form-select">
+					<option value="SWEET_SPOT">Sweet Spot (Center &amp; Optimal Row)</option>
+					<option value="BUDGET">Budget Friendly</option>
+					<option value="VIP_VIEW">VIP / Best Luxury View</option>
+					<option value="AISLE">Aisle / Quick Exit</option>
+				</select>
+			</div>
+			<div class="col-md-3 col-6">
+				<div class="form-check mb-2">
+					<input class="form-check-input" type="checkbox" id="finderContiguous" checked>
+					<label class="form-check-label small" for="finderContiguous">Must sit together</label>
+				</div>
+			</div>
+			<div class="col-md-2 col-6">
+				<button type="button" class="btn btn-primary w-100 fw-bold" style="background:linear-gradient(135deg,#ff3366,#7c3aed); border:none;" onclick="findBestSeats()">Find Seats</button>
+			</div>
+		</div>
+		<div id="finderResult" class="mt-3 d-none">
+			<div class="alert alert-info d-flex justify-content-between align-items-center flex-wrap gap-2 mb-0">
+				<div>
+					<strong id="finderScoreBadge"></strong> —
+					<span id="finderSeatsText" class="fw-bold"></span>
+					<div class="small" id="finderReasonText"></div>
+				</div>
+				<div class="d-flex gap-2">
+					<button type="button" class="btn btn-sm btn-outline-primary" onclick="nextRecommendation()">Next Option</button>
+					<button type="button" class="btn btn-sm btn-success fw-bold" onclick="applyRecommendation()">Select These</button>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<div class="panel-card">
+		<div class="screen">🎬 SCREEN THIS SIDE 🎬</div>
+
+		<form id="seatForm" action="/confirm-booking" method="post" onsubmit="return prepareSeats()">
+			<input type="hidden" name="seatIds" id="seatIds">
+			<input type="hidden" name="showId" th:value="${showId}">
+
+			<div th:each="rowEntry : ${seatsByRow}">
+				<div class="row-wrapper">
+					<div class="row-name" th:text="${rowEntry.key}"></div>
+					<div class="d-flex flex-wrap justify-content-center">
+						<div th:each="showSeat : ${rowEntry.value}" class="seat"
+							th:with="lockedOther=${showSeat.isLockedByOther(viewerUserId)},
+							         seatPrice=${showSeat.seat.category == 'VIP' ? vipPrice : (showSeat.seat.category == 'PREMIUM' ? premiumPrice : standardPrice)}"
+							th:classappend="${showSeat.seat.category} + (${showSeat.booked} ? ' booked' : (${lockedOther} ? ' locked-other' : ''))"
+							th:text="${showSeat.seat.seatColumn}"
+							th:title="${showSeat.seat.seatNumber + ' (' + showSeat.seat.category + ' - ₹' + #numbers.formatDecimal(seatPrice,1,0) + ')'}"
+							th:data-id="${showSeat.id}"
+							th:data-number="${showSeat.seat.seatNumber}"
+							th:data-price="${seatPrice}"
+							onclick="toggleSeat(this)"></div>
+					</div>
+				</div>
+			</div>
+
+			<div class="legend">
+				<span><div class="legend-box STANDARD"></div>Standard (₹<span th:text="${#numbers.formatDecimal(standardPrice,1,0)}"></span>)</span>
+				<span><div class="legend-box PREMIUM"></div>Premium (₹<span th:text="${#numbers.formatDecimal(premiumPrice,1,0)}"></span>)</span>
+				<span><div class="legend-box VIP"></div>VIP (₹<span th:text="${#numbers.formatDecimal(vipPrice,1,0)}"></span>)</span>
+				<span><div class="legend-box locked-other"></div>Held (10m Lock)</span>
+				<span><div class="legend-box" style="background: #cbd5e1"></div>Booked</span>
+				<span><div class="legend-box" style="background: #10b981"></div>Selected</span>
+			</div>
+		</form>
+	</div>
+
+	<div class="panel-card" style="border-color:#fde68a;">
+		<h5 class="fw-bold mb-1">🔔 Seat-Drop Watchdog <span class="badge bg-warning text-dark ms-1">Auto-Alert</span></h5>
+		<p class="small text-muted mb-3">Sold out or waiting for better seats? Get instant in-app &amp; email alerts whenever someone cancels or swaps seats.</p>
+		<form action="/seat-alerts" method="post" class="row g-2 align-items-end">
+			<input type="hidden" name="showId" th:value="${showId}">
+			<div class="col-md-3 col-6">
+				<label class="form-label small text-muted">Minimum Seats</label>
+				<select name="minSeats" class="form-select">
+					<option value="1">1+ Seat</option>
+					<option value="2" selected>2+ Seats</option>
+					<option value="3">3+ Seats</option>
+					<option value="4">4+ Seats</option>
+				</select>
+			</div>
+			<div class="col-md-4 col-6">
+				<label class="form-label small text-muted">Preferred Tier</label>
+				<select name="preferredCategory" class="form-select">
+					<option value="ANY">Any Tier</option>
+					<option value="STANDARD">Standard</option>
+					<option value="PREMIUM">Premium</option>
+					<option value="VIP">VIP</option>
+				</select>
+			</div>
+			<div class="col-md-3 col-6">
+				<div class="form-check mb-2">
+					<input class="form-check-input" type="checkbox" name="requireContiguous" value="true" id="alertContig" checked>
+					<label class="form-check-label small" for="alertContig">Together only</label>
+				</div>
+			</div>
+			<div class="col-md-2 col-6">
+				<button type="submit" class="btn btn-warning text-dark w-100 fw-bold">Notify Me</button>
+			</div>
+		</form>
+	</div>
+</div>
+
+<div class="sticky-bar">
+	<div class="container d-flex justify-content-between align-items-center flex-wrap gap-2">
+		<div>
+			<span class="text-muted small">Selected:</span>
+			<strong id="selectedSummary" class="ms-1" style="color:#7c3aed;">None</strong>
+			<span class="ms-3 fs-5 fw-bold text-success" id="selectedTotal">₹0</span>
+		</div>
+		<div class="d-flex gap-2 flex-wrap">
+			<button type="button" class="btn btn-outline-primary fw-bold" onclick="submitGroupWatch()">👥 Group Watch &amp; Split-Pay</button>
+			<button type="button" class="btn btn-success fw-bold px-4" onclick="submitNormalBooking()">Proceed to Pay →</button>
+		</div>
+	</div>
+</div>
+
+<script th:inline="javascript">
+const showId = /*[[${showId}]]*/ 0;
+let recommendations = [];
+let recIndex = 0;
+
+function toggleSeat(el) {
+	if (el.classList.contains('booked') || el.classList.contains('locked-other')) return;
+	el.classList.toggle('selected');
+	updateSelectionBar();
+}
+function updateSelectionBar() {
+	const selected = Array.from(document.querySelectorAll('.seat.selected'));
+	const summaryEl = document.getElementById('selectedSummary');
+	const totalEl = document.getElementById('selectedTotal');
+	if (selected.length === 0) { summaryEl.textContent = 'None'; totalEl.textContent = '₹0'; return; }
+	summaryEl.textContent = selected.map(s => s.dataset.number).join(', ') + ` (${selected.length})`;
+	totalEl.textContent = '₹' + Math.round(selected.reduce((sum, s) => sum + parseFloat(s.dataset.price || 0), 0));
+}
+function prepareSeats() {
+	const selected = document.querySelectorAll('.seat.selected');
+	if (selected.length === 0) { alert("Please select at least one seat"); return false; }
+	document.getElementById("seatIds").value = Array.from(selected).map(s => s.dataset.id).join(',');
+	return true;
+}
+function submitNormalBooking() { const f = document.getElementById('seatForm'); f.action = '/confirm-booking'; if (prepareSeats()) f.submit(); }
+function submitGroupWatch() { const f = document.getElementById('seatForm'); f.action = '/group-booking/create'; if (prepareSeats()) f.submit(); }
+async function findBestSeats() {
+	const partySize = document.getElementById('finderPartySize').value;
+	const preference = document.getElementById('finderPreference').value;
+	const contiguous = document.getElementById('finderContiguous').checked;
+	const res = await fetch(`/api/shows/${showId}/recommend-seats?partySize=${partySize}&preference=${preference}&contiguous=${contiguous}`);
+	recommendations = await res.json();
+	recIndex = 0;
+	renderRecommendation();
+}
+function renderRecommendation() {
+	const box = document.getElementById('finderResult');
+	document.querySelectorAll('.seat.recommended-ring').forEach(el => el.classList.remove('recommended-ring'));
+	if (!recommendations || recommendations.length === 0) {
+		box.classList.remove('d-none');
+		document.getElementById('finderScoreBadge').textContent = 'No Match';
+		document.getElementById('finderSeatsText').textContent = 'Not enough matching seats available';
+		document.getElementById('finderReasonText').textContent = 'Try unchecking "Must sit together" or set a Seat-Drop Watchdog alert below!';
+		return;
+	}
+	const rec = recommendations[recIndex];
+	box.classList.remove('d-none');
+	document.getElementById('finderScoreBadge').textContent = `Score ${rec.score}/100 (Option ${recIndex + 1}/${recommendations.length})`;
+	document.getElementById('finderSeatsText').textContent = `${rec.seatNumbers.join(', ')} • ₹${Math.round(rec.totalPrice)}`;
+	document.getElementById('finderReasonText').textContent = `${rec.reason} (${rec.categorySummary})`;
+	rec.seatIds.forEach(id => { const el = document.querySelector(`.seat[data-id="${id}"]`); if (el) el.classList.add('recommended-ring'); });
+}
+function nextRecommendation() { if (!recommendations || !recommendations.length) return; recIndex = (recIndex + 1) % recommendations.length; renderRecommendation(); }
+function applyRecommendation() {
+	if (!recommendations || !recommendations.length) return;
+	const rec = recommendations[recIndex];
+	document.querySelectorAll('.seat.selected').forEach(el => el.classList.remove('selected'));
+	rec.seatIds.forEach(id => {
+		const el = document.querySelector(`.seat[data-id="${id}"]`);
+		if (el && !el.classList.contains('booked') && !el.classList.contains('locked-other')) el.classList.add('selected');
+	});
+	updateSelectionBar();
+}
+</script>
+</body>
+</html>

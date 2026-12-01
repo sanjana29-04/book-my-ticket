@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Confirm Booking | BookMyTicket</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/colorful-theme.css">
+<style>
+body { font-family: "Poppins", sans-serif; min-height: 100vh; padding: 30px 15px; }
+.container { max-width: 860px; }
+.card { border-radius: 22px; padding: 32px; }
+.info-row { display: flex; justify-content: space-between; border-bottom: 1px dashed #cbd5e1; padding: 10px 0; font-size: 0.95rem; }
+.seat-box {
+	display: inline-block;
+	background: linear-gradient(135deg, #10b981, #059669);
+	color: white; padding: 6px 14px; border-radius: 20px; margin: 4px; font-weight: 700; font-size: 0.85rem;
+}
+.timer-pill {
+	background: #fef3c7; border: 1.5px solid #f59e0b; color: #b45309;
+	padding: 6px 14px; border-radius: 999px; font-weight: 700; font-size: .88rem;
+}
+.summary-box { background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 16px; }
+</style>
+</head>
+<body>
+<div class="container">
+	<div class="card">
+		<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+			<h3 class="fw-bold mb-0">🎬 Confirm Your Booking</h3>
+			<span class="timer-pill">⏳ Seats Locked: <span id="lockTimer">10:00</span></span>
+		</div>
+
+		<div class="info-row"><strong>Movie</strong><span th:text="${show.movie.name}"></span></div>
+		<div class="info-row"><strong>Theater &amp; Screen</strong><span th:text="${show.screen.theater.name} + ' • ' + ${show.screen.name}"></span></div>
+		<div class="info-row"><strong>Date &amp; Time</strong><span th:text="${show.showDate} + ' • ' + ${show.startTime} + ' - ' + ${show.endTime}"></span></div>
+
+		<div class="mt-3 mb-2"><strong>🪑 Selected Seats</strong> (<span class="fw-semibold" style="color:#7c3aed;" th:text="${categorySummary}"></span>)</div>
+		<div class="mb-3">
+			<span th:each="seat : ${showSeats}" class="seat-box" th:text="${seat.seat.seatNumber} + ' (' + ${seat.seat.category} + ')'"></span>
+		</div>
+
+		<hr>
+
+		<form action="/checkout-direct" method="post" id="directCheckoutForm">
+			<input type="hidden" name="orderId" th:value="${orderId}">
+
+			<div class="row g-2 align-items-end mb-3">
+				<div class="col-md-8">
+					<label class="form-label small">Promo Code (Try <code>FIRST20</code>, <code>WEEKEND15</code>, <code>BMT100</code>)</label>
+					<input type="text" name="promoCode" id="promoCodeInput" class="form-control" placeholder="Enter promo code">
+				</div>
+				<div class="col-md-4">
+					<button type="button" class="btn btn-outline-primary w-100 fw-bold" onclick="applyPromo()">Apply Promo</button>
+				</div>
+				<div class="col-md-12"><div id="promoMsg" class="small"></div></div>
+			</div>
+
+			<div class="form-check mb-3" th:if="${user.safeWalletBalance > 0}">
+				<input class="form-check-input" type="checkbox" name="useWallet" value="true" id="useWalletCheck" checked onchange="recalcPayable()">
+				<label class="form-check-label text-success fw-semibold" for="useWalletCheck">
+					💰 Use BookMyTicket Wallet Balance (Available: ₹<span th:text="${#numbers.formatDecimal(user.safeWalletBalance, 1, 0)}">0</span>)
+				</label>
+			</div>
+
+			<div class="p-3 summary-box mb-4">
+				<div class="d-flex justify-content-between">
+					<span class="text-muted">Seats Subtotal</span>
+					<span>₹<span id="subtotalText" th:text="${#numbers.formatDecimal(subtotal, 1, 0)}">400</span></span>
+				</div>
+				<div class="d-flex justify-content-between" style="color:#7c3aed;">
+					<span>Promo Discount</span>
+					<span>- ₹<span id="discountText">0</span></span>
+				</div>
+				<div class="d-flex justify-content-between text-success" th:if="${user.safeWalletBalance > 0}">
+					<span>Wallet Applied</span>
+					<span>- ₹<span id="walletText">0</span></span>
+				</div>
+				<hr class="my-2">
+				<div class="d-flex justify-content-between fs-4 fw-bold text-success">
+					<span>Payable Now</span>
+					<span>₹<span id="payableText" th:text="${#numbers.formatDecimal(subtotal, 1, 0)}">400</span></span>
+				</div>
+			</div>
+
+			<div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+				<a th:href="'/show-seats/' + ${show.id}" class="btn btn-secondary">← Change Seats</a>
+				<div class="d-flex gap-2 flex-wrap">
+					<button type="submit" class="btn btn-success fw-bold px-4">⚡ Instant / Wallet Checkout</button>
+					<button th:if="${!demoCheckoutFallback}" type="button" class="btn btn-primary fw-bold px-4" id="rzp-button1">💳 Pay with Razorpay</button>
+				</div>
+			</div>
+		</form>
+	</div>
+</div>
+
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script th:inline="javascript">
+const baseSubtotal = /*[[${subtotal}]]*/ 0;
+const walletBalance = /*[[${user.safeWalletBalance}]]*/ 0;
+let promoDiscount = 0;
+function recalcPayable() {
+	const afterPromo = Math.max(0, baseSubtotal - promoDiscount);
+	const useWalletEl = document.getElementById('useWalletCheck');
+	const walletUsed = (useWalletEl && useWalletEl.checked) ? Math.min(walletBalance, afterPromo) : 0;
+	const payable = Math.max(0, afterPromo - walletUsed);
+	document.getElementById('discountText').textContent = Math.round(promoDiscount);
+	const walletText = document.getElementById('walletText');
+	if (walletText) walletText.textContent = Math.round(walletUsed);
+	document.getElementById('payableText').textContent = Math.round(payable);
+}
+async function applyPromo() {
+	const code = document.getElementById('promoCodeInput').value;
+	const res = await fetch(`/api/promo/preview?code=${encodeURIComponent(code)}&subtotal=${baseSubtotal}`);
+	const data = await res.json();
+	promoDiscount = data.discount || 0;
+	const msgEl = document.getElementById('promoMsg');
+	msgEl.textContent = data.message;
+	msgEl.className = data.valid ? 'small text-success fw-semibold' : 'small text-danger';
+	recalcPayable();
+}
+let remaining = /*[[${lockSeconds != null ? lockSeconds : 600}]]*/ 600;
+setInterval(() => {
+	if (remaining <= 0) return;
+	remaining--;
+	const m = String(Math.floor(remaining / 60)).padStart(2, '0');
+	const s = String(remaining % 60).padStart(2, '0');
+	document.getElementById('lockTimer').textContent = `${m}:${s}`;
+}, 1000);
+recalcPayable();
+const rzpBtn = document.getElementById("rzp-button1");
+if (rzpBtn) {
+	var options = {
+		"key": "[[${key}]]", "amount": "[[${amount}]]", "currency": "[[${currency}]]",
+		"name": "Book My Ticket", "description": "Movie Ticket Booking", "order_id": "[[${orderId}]]",
+		"callback_url": "/confirm-ticket",
+		"prefill": { "name": "[[${user.name}]]", "email": "[[${user.email}]]", "contact": "[[${user.mobile}]]" },
+		"theme": { "color": "#ff3366" }
+	};
+	var rzp1 = new Razorpay(options);
+	rzpBtn.onclick = function(e) { rzp1.open(); e.preventDefault(); };
+}
+</script>
+</body>
+</html>

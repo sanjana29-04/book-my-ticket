@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title th:text="${movie != null ? movie.name + ' | BookMyTicket' : 'Movie Details'}">Select Show Date | BookMyTicket</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+<style>
+body {
+	font-family: "Poppins", sans-serif;
+	background: linear-gradient(135deg, #fff1f5 0%, #eef6ff 48%, #fefce8 100%);
+	min-height: 100vh;
+	color: #1e293b;
+}
+.back-btn { color: #7c3aed; text-decoration: none; font-weight: 700; }
+.back-btn:hover { color: #ff3366; }
+.movie-hero-card {
+	background: #ffffff;
+	border-radius: 24px;
+	padding: 28px;
+	border: 2px solid #f3e8ff;
+	box-shadow: 0 18px 45px rgba(124, 58, 237, 0.1);
+}
+.movie-poster { width: 100%; height: 400px; object-fit: cover; border-radius: 18px; box-shadow: 0 12px 30px rgba(0,0,0,0.15); }
+.movie-title { font-size: 2.1rem; font-weight: 900; background: linear-gradient(135deg, #ff3366, #7c3aed); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.badge-tag {
+	background: linear-gradient(135deg, #ec4899, #8b5cf6);
+	color: #ffffff;
+	border-radius: 20px;
+	padding: 6px 15px;
+	font-size: 0.8rem;
+	font-weight: 700;
+	display: inline-block;
+	margin-right: 6px;
+}
+.date-btn {
+	background: #ffffff;
+	border: 2px solid #7c3aed;
+	color: #7c3aed;
+	font-weight: 700;
+	border-radius: 14px;
+	padding: 12px 22px;
+	transition: all 0.25s ease;
+}
+.date-btn:hover, .date-btn.active {
+	background: linear-gradient(135deg, #ff3366, #7c3aed);
+	border-color: transparent;
+	color: #ffffff;
+	transform: translateY(-2px);
+	box-shadow: 0 10px 24px rgba(124, 58, 237, 0.25);
+}
+.review-card {
+	background: #ffffff;
+	border: 1.5px solid #e2e8f0;
+	border-radius: 18px;
+	padding: 20px;
+	margin-bottom: 14px;
+	box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+}
+.spoiler-blur { filter: blur(6px); cursor: pointer; transition: filter .25s ease; user-select: none; }
+.spoiler-blur.revealed { filter: none; }
+</style>
+</head>
+<body>
+<div class="container py-5">
+	<a href="/" class="back-btn mb-4 d-inline-block">← Back to Movies</a>
+
+	<div th:if="${pass}" class="alert alert-success" th:text="${pass}"></div>
+	<div th:if="${fail}" class="alert alert-danger" th:text="${fail}"></div>
+
+	<div class="movie-hero-card mb-5" th:if="${movie != null}">
+		<div class="row g-4 align-items-center">
+			<div class="col-md-4">
+				<img th:src="${movie.imageLink}" class="movie-poster" th:alt="${movie.name}">
+			</div>
+			<div class="col-md-8">
+				<div class="d-flex align-items-center flex-wrap gap-3 mb-2">
+					<h1 class="movie-title mb-0" th:text="${movie.name}">Movie</h1>
+					<span class="badge bg-warning text-dark fs-6"
+						th:text="${avgRating > 0 ? '★ ' + avgRating + ' / 5' : '★ Be First to Review'}"></span>
+				</div>
+
+				<div class="mb-3">
+					<span class="badge-tag" th:text="${movie.genre}"></span>
+					<span class="badge-tag" style="background:linear-gradient(135deg,#06b6d4,#3b82f6);" th:text="${movie.languages}"></span>
+				</div>
+
+				<p class="text-muted mb-1"><strong>Duration:</strong> <span th:text="${movie.duration}"></span> hours</p>
+				<p class="text-muted mb-1"><strong>Release:</strong> <span th:text="${#temporals.format(movie.releaseDate,'dd MMM yyyy')}"></span></p>
+				<p class="text-muted mb-3"><strong>Cast:</strong> <span th:text="${movie.cast}"></span></p>
+				<p class="mb-4" style="color:#334155; line-height:1.7;" th:text="${movie.description}"></p>
+
+				<div class="d-flex flex-wrap gap-2">
+					<button th:if="${embedTrailerUrl != null}" type="button" class="btn btn-danger fw-bold px-4"
+						data-bs-toggle="modal" data-bs-target="#trailerModal">▶ Watch Trailer</button>
+					<a th:if="${embedTrailerUrl == null and movie.trailerLink != null}" th:href="${movie.trailerLink}"
+						target="_blank" class="btn btn-danger fw-bold px-4">▶ Watch Trailer</a>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<div class="mb-5">
+		<div class="alert alert-warning text-center" th:if="${showDate == null or showDate.size() == 0}">
+			No shows available for this movie.
+		</div>
+		<div th:if="${showDate != null and showDate.size() > 0}">
+			<h3 class="fw-bold mb-4 text-center">📅 Select Show Date</h3>
+			<div class="d-flex flex-wrap gap-3 justify-content-center" id="datePicker"></div>
+		</div>
+	</div>
+
+	<div class="mt-5 pt-4 border-top" th:if="${movie != null}">
+		<h3 class="fw-bold mb-3">💬 Audience Reviews &amp; Verified Ratings</h3>
+
+		<div class="review-card mb-4" th:if="${session.user != null}">
+			<form th:action="'/movies/' + ${movie.id} + '/reviews'" method="post">
+				<div class="row g-3 align-items-center mb-2">
+					<div class="col-md-4">
+						<label class="form-label small text-muted">Your Rating</label>
+						<select name="rating" class="form-select">
+							<option value="5">★★★★★ (5/5 - Must Watch)</option>
+							<option value="4">★★★★☆ (4/5 - Great)</option>
+							<option value="3">★★★☆☆ (3/5 - Good)</option>
+							<option value="2">★★☆☆☆ (2/5 - Average)</option>
+							<option value="1">★☆☆☆☆ (1/5 - Skip)</option>
+						</select>
+					</div>
+					<div class="col-md-8 pt-md-4">
+						<span th:if="${verifiedViewer}" class="badge bg-success">✓ Verified Ticket Holder — Your review gets a Verified badge!</span>
+						<span th:if="${!verifiedViewer}" class="badge bg-secondary">General Review</span>
+					</div>
+				</div>
+				<textarea name="comment" rows="2" class="form-control mb-2"
+					placeholder="Share your honest thoughts..." required></textarea>
+				<div class="d-flex justify-content-between align-items-center">
+					<div class="form-check">
+						<input class="form-check-input" type="checkbox" name="spoiler" id="spoilerCheck" value="true">
+						<label class="form-check-label small text-danger fw-semibold" for="spoilerCheck">⚠️ Contains Spoilers (blurs text until clicked)</label>
+					</div>
+					<button type="submit" class="btn btn-primary btn-sm fw-bold px-4" style="background:linear-gradient(135deg,#ff3366,#7c3aed); border:none;">Post Review</button>
+				</div>
+			</form>
+		</div>
+		<div th:if="${session.user == null}" class="mb-3 text-muted small">
+			<a href="/login" class="fw-bold" style="color:#7c3aed;">Sign in</a> to post a review. Booked viewers automatically earn a <strong>Verified Ticket</strong> badge!
+		</div>
+
+		<div th:if="${reviews == null or reviews.isEmpty()}" class="text-muted">No reviews yet. Be the first!</div>
+
+		<div th:each="rev : ${reviews}" class="review-card">
+			<div class="d-flex justify-content-between align-items-center mb-2">
+				<div>
+					<strong th:text="${rev.userName}">User</strong>
+					<span th:if="${rev.verifiedWatcher}" class="badge bg-success ms-2">✓ Verified Ticket</span>
+					<span th:if="${rev.spoiler}" class="badge bg-warning text-dark ms-1">Spoiler</span>
+				</div>
+				<span class="text-warning fw-bold" th:text="${rev.rating} + ' / 5 ★'">5 / 5 ★</span>
+			</div>
+			<p class="mb-0" th:classappend="${rev.spoiler} ? 'spoiler-blur' : ''"
+				onclick="this.classList.toggle('revealed')" th:text="${rev.comment}"></p>
+		</div>
+	</div>
+</div>
+
+<div class="modal fade" id="trailerModal" tabindex="-1" th:if="${embedTrailerUrl != null}">
+	<div class="modal-dialog modal-lg modal-dialog-centered">
+		<div class="modal-content">
+			<div class="modal-header">
+				<h5 class="modal-title fw-bold" th:text="${movie.name} + ' — Official Trailer'">Trailer</h5>
+				<button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+			</div>
+			<div class="modal-body p-0 bg-dark">
+				<div class="ratio ratio-16x9">
+					<iframe id="trailerIframe" th:data-src="${embedTrailerUrl}"
+						allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+						referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+				</div>
+			</div>
+			<div class="modal-footer justify-content-between">
+				<span class="small text-muted">Video restricted from embedding? Watch directly on YouTube:</span>
+				<a th:href="${movie.trailerLink}" target="_blank" rel="noopener" class="btn btn-danger btn-sm fw-bold">↗ Open on YouTube</a>
+			</div>
+		</div>
+	</div>
+</div>
+
+<script th:inline="javascript">
+const showDates = /*[[${showDate}]]*/ [];
+const movieId = /*[[${movie != null ? movie.id : 0}]]*/ 0;
+function formatDate(dateStr) {
+	return new Date(dateStr).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
+}
+function loadDates() {
+	const container = document.getElementById('datePicker');
+	if (!container || showDates.length === 0) return;
+	showDates.sort((a, b) => new Date(a) - new Date(b)).forEach((date, index) => {
+		const btn = document.createElement('button');
+		btn.className = 'date-btn' + (index === 0 ? ' active' : '');
+		btn.textContent = formatDate(date);
+		btn.onclick = () => { window.location.href = `/selectShows?movieId=${movieId}&date=${date}`; };
+		container.appendChild(btn);
+	});
+}
+document.addEventListener('DOMContentLoaded', () => {
+	loadDates();
+	const modalEl = document.getElementById('trailerModal');
+	const iframe = document.getElementById('trailerIframe');
+	if (modalEl && iframe) {
+		modalEl.addEventListener('show.bs.modal', () => { iframe.src = iframe.dataset.src + '?autoplay=1'; });
+		modalEl.addEventListener('hidden.bs.modal', () => { iframe.src = ''; });
+	}
+});
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

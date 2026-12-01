@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Notifications &amp; Seat-Drop Alerts | BookMyTicket</title>
+	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+	<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;900&display=swap" rel="stylesheet">
+	<link rel="stylesheet" href="/css/colorful-theme.css">
+	<style>
+		body {
+			font-family: 'Poppins', sans-serif;
+			min-height: 100vh;
+			padding: 30px 15px;
+		}
+
+		.panel-card {
+			border-radius: 20px;
+			padding: 22px;
+			margin-bottom: 16px;
+		}
+	</style>
+</head>
+
+<body>
+	<div class="container" style="max-width:900px;">
+		<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+			<div>
+				<a href="/main" class="fw-bold text-decoration-none small" style="color:#7c3aed;">← Home</a>
+				<h2 class="fw-bold mt-1 mb-0">🔔 Notifications &amp; Seat-Drop Watchdogs</h2>
+			</div>
+			<form action="/notifications/mark-read" method="post">
+				<button type="submit" class="btn btn-outline-primary btn-sm">Mark All Read</button>
+			</form>
+		</div>
+
+		<div th:if="${pass}" class="alert alert-success" th:text="${pass}"></div>
+
+		<h5 class="fw-bold mb-3" style="color:#7c3aed;">Recent Notifications</h5>
+		<div th:if="${notifications == null or notifications.isEmpty()}" class="panel-card text-muted">No notifications
+			yet.</div>
+		<div th:each="n : ${notifications}" class="panel-card"
+			th:style="${!n.read} ? 'border-color:#ec4899 !important;' : ''">
+			<div class="d-flex justify-content-between align-items-center mb-1">
+				<strong th:text="${n.title}">Notification</strong>
+				<span th:if="${!n.read}" class="badge bg-primary">New</span>
+			</div>
+			<p class="small text-muted mb-2" th:text="${n.message}"></p>
+			<a th:if="${n.linkUrl != null}" th:href="${n.linkUrl}" class="btn btn-sm btn-outline-primary">Open →</a>
+		</div>
+
+		<h5 class="fw-bold text-warning mt-4 mb-3">Active &amp; Triggered Seat-Drop Alerts</h5>
+		<div th:if="${alerts == null or alerts.isEmpty()}" class="panel-card text-muted">
+			You haven't set any Seat-Drop Alerts yet. Open any show's seat map to watch for better seats!
+		</div>
+		<div th:each="a : ${alerts}"
+			class="panel-card d-flex justify-content-between align-items-center flex-wrap gap-2">
+			<div>
+				<strong th:text="${a.movieName}">Movie</strong> —
+				<span class="text-muted small"
+					th:text="${a.theaterName} + ' (' + ${a.showDate} + ' ' + ${a.showTiming} + ')'"></span>
+				<div class="small" style="color:#0284c7;"
+					th:text="'Watching for ' + ${a.minSeats} + '+ ' + ${a.preferredCategory} + ' seat(s)'"></div>
+			</div>
+			<span class="badge" th:classappend="${a.triggered} ? 'bg-success' : 'bg-warning text-dark'"
+				th:text="${a.triggered} ? '✓ Triggered!' : '⏳ Watching'"></span>
+		</div>
+	</div>
+</body>
+
+</html>

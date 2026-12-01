@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Bookings | BookMyTicket</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/colorful-theme.css">
+<style>
+body { font-family: 'Poppins', sans-serif; min-height: 100vh; }
+.ticket-card { border-radius: 20px; padding: 22px; margin-bottom: 20px; border-left: 6px solid #ec4899 !important; }
+.badge-seat { background: #ede9fe; border: 1.5px solid #8b5cf6; color: #6d28d9; border-radius: 8px; padding: 3px 10px; font-size: 0.82rem; margin: 2px; display: inline-block; font-weight: 700; }
+.qr-img { width: 96px; height: 96px; border-radius: 10px; border: 2px solid #e2e8f0; padding: 4px; background: #fff; }
+</style>
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-light px-3">
+	<div class="container">
+		<a class="navbar-brand fw-bold fs-4" href="/main">🎬 BookMyTicket</a>
+		<div class="ms-auto d-flex align-items-center gap-2 flex-wrap">
+			<span class="badge bg-success fs-6" th:text="'💰 Wallet: ₹' + ${#numbers.formatDecimal(walletBalance, 1, 0)}"></span>
+			<a href="/notifications" class="btn btn-info text-white btn-sm">🔔 Alerts</a>
+			<a href="/main" class="btn btn-outline-primary btn-sm">Home</a>
+			<a href="/logout" class="btn btn-primary btn-sm">Logout</a>
+		</div>
+	</div>
+</nav>
+
+<div class="container py-5">
+	<div th:if="${pass}" class="alert alert-success" th:text="${pass}"></div>
+	<div th:if="${fail}" class="alert alert-danger" th:text="${fail}"></div>
+
+	<h2 class="fw-bold mb-4">🎟️ My Bookings &amp; Passes</h2>
+
+	<div class="mb-4" th:if="${groupSessions != null and !groupSessions.isEmpty()}">
+		<h5 class="fw-bold mb-3" style="color:#7c3aed;">👥 My Group Watch Sessions</h5>
+		<div class="row g-3">
+			<div class="col-md-6" th:each="gs : ${groupSessions}">
+				<div class="ticket-card mb-0">
+					<div class="d-flex justify-content-between align-items-center mb-1">
+						<strong th:text="${gs.movieName}">Movie</strong>
+						<span class="badge" th:classappend="${gs.status == 'OPEN'} ? 'bg-warning text-dark' : 'bg-success'" th:text="${gs.status}">OPEN</span>
+					</div>
+					<div class="small text-muted mb-2" th:text="${gs.theaterName} + ' • ' + ${gs.showDate} + ' ' + ${gs.showTiming}"></div>
+					<a th:href="'/group/' + ${gs.inviteCode}" class="btn btn-sm btn-outline-primary">Open Room (<span th:text="${gs.inviteCode}"></span>)</a>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<div th:if="${#lists.isEmpty(tickets)}" class="text-center py-5 empty-state rounded-4">
+		<h4>No bookings yet!</h4>
+		<a href="/main" class="btn btn-primary mt-2">Browse Movies</a>
+	</div>
+
+	<div th:each="ticket : ${tickets}" class="ticket-card">
+		<div class="row align-items-center g-3">
+			<div class="col-md-9">
+				<div class="d-flex align-items-center gap-2 mb-2 flex-wrap">
+					<h4 class="fw-bold mb-0" th:text="${ticket.movieName}">Movie</h4>
+					<span class="badge"
+						th:classappend="${ticket.status == 'CANCELLED'} ? 'bg-danger' : (${ticket.status == 'CHECKED_IN'} ? 'bg-info text-dark' : 'bg-success')"
+						th:text="${ticket.status != null ? ticket.status : 'CONFIRMED'}">CONFIRMED</span>
+					<span th:if="${ticket.ticketCode != null}" class="badge bg-light text-dark border" th:text="${ticket.ticketCode}"></span>
+				</div>
+
+				<div class="row g-2 small mb-2">
+					<div class="col-md-4"><span class="text-muted">Theater:</span> <strong th:text="${ticket.theaterName}"></strong></div>
+					<div class="col-md-4"><span class="text-muted">Screen:</span> <strong th:text="${ticket.screenName}"></strong></div>
+					<div class="col-md-4"><span class="text-muted">Date &amp; Time:</span> <strong th:text="${ticket.showDate} + ' ' + ${ticket.showTiming}"></strong></div>
+				</div>
+
+				<div class="mb-2">
+					<span th:each="seat : ${ticket.seatNumber}" class="badge-seat" th:text="${seat}">A1</span>
+					<span th:if="${ticket.seatCategorySummary != null}" class="small text-muted ms-2" th:text="${ticket.seatCategorySummary}"></span>
+				</div>
+
+				<div class="small mb-2" style="color:#0284c7;" th:if="${ticket.groupMembersSummary != null}"
+					th:text="'👥 Group: ' + ${ticket.groupMembersSummary}"></div>
+
+				<div class="d-flex align-items-center gap-2 flex-wrap mt-2">
+					<strong class="text-success fs-5 me-2" th:text="'Total: ₹' + ${#numbers.formatDecimal(ticket.effectiveTotal, 1, 0)}"></strong>
+					<a th:href="'/ticket/' + ${ticket.id}" class="btn btn-sm btn-primary">🎫 View Pass</a>
+					<a th:href="'/ticket/' + ${ticket.id} + '/calendar.ics'" class="btn btn-sm btn-outline-primary">📅 Calendar</a>
+					<a th:if="${ticket.status == 'CONFIRMED' or ticket.status == null}" th:href="'/swap-seats/' + ${ticket.id}" class="btn btn-sm btn-warning text-dark">🪑 Swap Seats</a>
+					<a th:if="${ticket.status == 'CONFIRMED' or ticket.status == null}" th:href="'/reschedule/' + ${ticket.id}" class="btn btn-sm btn-outline-dark">🔄 Reschedule</a>
+					<form th:if="${ticket.status == 'CONFIRMED' or ticket.status == null}" th:action="'/cancel-ticket/' + ${ticket.id}" method="post" class="d-inline"
+						onsubmit="return confirm('Cancel this ticket and receive 100% refund in your BookMyTicket Wallet?');">
+						<button type="submit" class="btn btn-sm btn-outline-danger">✖ Cancel &amp; Refund</button>
+					</form>
+				</div>
+			</div>
+			<div class="col-md-3 text-center">
+				<img th:if="${ticket.qrUrl != null}" th:src="${ticket.qrUrl}" class="qr-img" alt="QR Code">
+				<div class="small text-muted mt-1">Scan at entry</div>
+			</div>
+		</div>
+	</div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
